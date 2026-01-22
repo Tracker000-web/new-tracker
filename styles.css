@@ -1,0 +1,206 @@
+body {
+  margin: 0;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  transition: background 0.3s, color 0.3s;
+  min-height: 100vh;
+}
+
+/* Standardized Icon Buttons (Menu & Settings) */
+#menuBtn, #settingsBtn {
+  background: none;
+  border: none;
+  padding: 8px; /* Balanced padding for the SVG */
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit; /* Icons match theme text color */
+  outline: none;
+  transition: all 0.2s ease;
+  width: 40px;  /* Exactly the same size */
+  height: 40px;
+}
+
+/* Ensure SVGs inside buttons scale correctly */
+#menuBtn svg, #settingsBtn svg {
+  width: 24px;
+  height: 24px;
+  stroke: currentColor; /* Matches theme color automatically */
+}
+
+/* Positioning for the Top Menu Button */
+#menuBtn {
+  position: fixed;
+  top: 15px;
+  left: 15px;
+  z-index: 1001;
+}
+
+/* Hover effect for both icons */
+#menuBtn:hover, #settingsBtn:hover {
+  background-color: rgba(155, 155, 155, 0.15);
+  border-radius: 8px;
+}
+
+/* Side menu Layout */
+.side-menu {
+  position: fixed;
+  top: 0;
+  left: -280px;
+  width: 250px;
+  height: 100%;
+  background: #1e1e2f;
+  color: white;
+  padding: 20px;
+  transition: all 0.3s ease;
+  z-index: 1002;
+  box-shadow: 2px 0 10px rgba(0,0,0,0.3);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+#addManagerBtn {
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 15px;
+  background: #4a4a6a;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: bold;
+  transition: background 0.2s;
+}
+
+#addManagerBtn:hover {
+  background: #5a5a8a;
+}
+
+#managerList {
+  flex-grow: 1; 
+  overflow-y: auto;
+  margin-top: 15px;
+  margin-bottom: 10px;
+  min-height: 200px;
+}
+
+.manager-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px;
+  cursor: pointer;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03); /* Subtle background */
+  margin-bottom: 4px;
+  border-radius: 4px;
+}
+.manager-item:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.manager-item span {
+  color: #ffffff; /* Explicitly set text color to white */
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The footer section for settings */
+.bottom-section {
+  margin-top: auto;
+  border-top: 1px solid rgba(255,255,255,0.1);
+  padding-top: 10px;
+}
+
+.side-menu.right { left: auto; right: -280px; }
+.side-menu.open { left: 0; }
+.side-menu.open.right { right: 0; }
+
+/* Overlay */
+#overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.5);
+  opacity: 0;
+  pointer-events: none;
+  transition: 0.3s;
+  z-index: 1000;
+}
+#overlay.active { opacity: 1; pointer-events: all; }
+
+.action-btn {
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.5);
+  cursor: pointer;
+  padding: 5px;
+  font-size: 14px;
+  transition: color 0.2s;
+}
+
+.action-btn:hover {
+  color: white;
+}
+
+.action-btn.delete:hover {
+  color: #ff4d4d; /* Red for delete */
+}
+
+.manager-item {
+  display: flex;
+  align-items: center;
+  padding: 12px;
+  cursor: pointer;
+  border-bottom: 1px solid #3a3a5f;
+}
+
+/* Table Styling */
+.content { padding: 80px 40px; }
+table {
+  border-collapse: collapse;
+  width: 100%;
+  background: white;
+  color: #333;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+th { background: #f8f9fa; font-weight: bold; }
+
+/* Theme Overrides */
+body.theme-dark { background: #121212; color: #eee; }
+body.theme-dark table { background: #1e1e1e; color: #eee; }
+body.theme-dark th { background: #333; border-color: #444; }
+
+body.theme-light { background: #ffffff; color: #212529; }
+body.theme-light table { background: #ffffff; color: #333; }
+body.theme-light th { background: #f8f9fa; border-color: #dee2e6; }
+
+body.theme-pink { background: #fff0f6; color: #d63384; }
+body.theme-blue { background: #e7f5ff; color: #1971c2; }
+body.theme-green { background: #ebfbee; color: #2b8a3e; }
+body.theme-reader { background: #fdf6e3; color: #586e75; font-family: serif; }
+
+/* Settings Panel Appearance */
+.settings-panel { 
+  display: none; 
+  padding: 10px; 
+  background: rgba(255,255,255,0.05); 
+  border-radius: 8px;
+  margin-top: 5px;
+}
+.theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* UI Helpers */
+#managerSearch {
+  width: 100%;
+  padding: 8px;
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.2);
+  color: white;
+  border-radius: 4px;
+}
