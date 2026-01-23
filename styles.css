@@ -17,14 +17,14 @@ body {
   color: inherit; /* Icons match theme text color */
   outline: none;
   transition: all 0.2s ease;
-  width: 40px;  /* Exactly the same size */
-  height: 40px;
+  width: 45px;  /* Exactly the same size */
+  height: 45px;
 }
 
 /* Ensure SVGs inside buttons scale correctly */
 #menuBtn svg, #settingsBtn svg {
-  width: 24px;
-  height: 24px;
+  width: 80px;
+  height: 80px;
   stroke: currentColor; /* Matches theme color automatically */
 }
 
@@ -168,6 +168,32 @@ table {
   overflow: hidden;
   box-shadow: 0 4px 15px rgba(0,0,0,0.1);
 }
+
+/* --- ADD THE NEW CODE HERE --- */
+
+th {
+    position: relative; 
+    min-width: 80px;
+    user-select: none; /* Prevents text highlighting while dragging */
+}
+
+.resizer {
+    width: 10px;        /* Area the mouse can grab */
+    height: 100%;
+    position: absolute;
+    right: 0;
+    top: 0;
+    cursor: col-resize;
+    z-index: 10;
+}
+
+/* Visual feedback when hovering or dragging */
+.resizer:hover, .resizing {
+    border-right: 3px solid #4a90e2;
+}
+
+
+
 th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
 th { background: #f8f9fa; font-weight: bold; }
 
@@ -194,6 +220,50 @@ body.theme-reader { background: #fdf6e3; color: #586e75; font-family: serif; }
   margin-top: 5px;
 }
 .theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* The Background Overlay (Dims the rest of the screen) */
+/* The Background Overlay */
+#settingsOverlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    z-index: 2000; /* Lower layer */
+}
+
+/* The Pop-out Panel */
+#settingsPanel {
+    display: none;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 90%;
+    max-width: 400px;
+    background-color: #1e1e2f;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    z-index: 2001; /* HIGHER layer - This makes it clickable */
+    border: 1px solid rgba(255,255,255,0.1);
+    color: white;
+}
+
+#installBtn {
+    position: relative; /* Ensures it stays in the flow of the modal */
+    z-index: 2002; /* Ensures it is on top of everything inside the modal */
+    cursor: pointer !important; /* Forces the pointer icon to appear */
+}
+
+#settingsPanel h3 {
+    margin-top: 0;
+    color: white;
+    border-bottom: 1px solid #333;
+    padding-bottom: 10px;
+}
 
 /* UI Helpers */
 #managerSearch {

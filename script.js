@@ -10,8 +10,42 @@ const sheetTitle = document.getElementById("sheetTitle");
 const settingsBtn = document.getElementById("settingsBtn");
 const settingsPanel = document.getElementById("settingsPanel");
 const notifyToggle = document.getElementById("notifyToggle");
+const settingsOverlay = document.getElementById("settingsOverlay");
+const closeSettings = document.getElementById("closeSettings");
 
 const spreadsheetTemplate = ["Phone numbers", "Task", "Status", "Remarks"];
+
+async function loadUsers() {
+    try {
+        const response = await fetch('http://localhost:3000/users');
+        const users = await response.json();
+        console.log("Data from MySQL:", users);
+    } catch (error) {
+        console.error("Error connecting to backend:", error);
+    }
+}
+
+
+
+async function addUserToDatabase(name, email) {
+    const userData = { username: name, email: email };
+    try {
+        const response = await fetch('http://localhost:3000/add-user', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(userData)
+        });
+        const result = await response.json();
+        console.log("Success:", result.message);
+        loadUsers(); 
+    } catch (error) {
+        console.error("Error saving to MySQL:", error);
+    }
+}
+
+
+loadUsers();
+// ... keep the rest of your UI logic below ...
 
 // Load Data from LocalStorage
 let managers = JSON.parse(localStorage.getItem("managerData")) || [
@@ -28,6 +62,44 @@ let settings = JSON.parse(localStorage.getItem("dashboardSettings")) || {
 let currentActiveManager = null;
 
 /* 2. CORE UTILITY FUNCTIONS */
+
+
+// 1. Column Naming Logic (A, B... Z, AA)
+function getColumnLabel(index) {
+    let label = "";
+    while (index >= 0) {
+        label = String.fromCharCode((index % 26) + 65) + label;
+        index = Math.floor(index / 26) - 1;
+    }
+    return label;
+}
+
+// 2. Stretching/Resizing Logic
+function initResizer(th, resizer) {
+    let startX, startWidth;
+
+    resizer.addEventListener('mousedown', (e) => {
+        startX = e.pageX;
+        startWidth = th.offsetWidth;
+        document.addEventListener('mousemove', mouseMoveHandler);
+        document.addEventListener('mouseup', mouseUpHandler);
+        resizer.classList.add('resizing');
+    });
+
+    function mouseMoveHandler(e) {
+        const width = startWidth + (e.pageX - startX);
+        if (width > 60) { 
+            th.style.width = `${width}px`;
+        }
+    }
+
+    function mouseUpHandler() {
+        document.removeEventListener('mousemove', mouseMoveHandler);
+        document.removeEventListener('mouseup', mouseUpHandler);
+        resizer.classList.remove('resizing');
+    }
+}
+
 function saveData() { localStorage.setItem("managerData", JSON.stringify(managers)); }
 function saveSettings() { localStorage.setItem("dashboardSettings", JSON.stringify(settings)); }
 
@@ -49,6 +121,50 @@ function applySettings() {
     }
 }
 
+function getColumnLabel(index) {
+    let label = "";
+    while (index >= 0) {
+        label = String.fromCharCode((index % 26) + 65) + label;
+        index = Math.floor(index / 26) - 1;
+    }
+    return label;
+}
+
+function getColumnLabel(index) {
+    let label = "";
+    while (index >= 0) {
+        label = String.fromCharCode((index % 26) + 65) + label;
+        index = Math.floor(index / 26) - 1;
+    }
+    return label;
+}
+
+function initResizer(th, resizer) {
+    let startX, startWidth;
+
+    resizer.addEventListener('mousedown', (e) => {
+        startX = e.pageX;
+        startWidth = th.offsetWidth;
+        document.addEventListener('mousemove', mouseMoveHandler);
+        document.addEventListener('mouseup', mouseUpHandler);
+        resizer.classList.add('resizing');
+    });
+
+    function mouseMoveHandler(e) {
+        const width = startWidth + (e.pageX - startX);
+        if (width > 60) { 
+            th.style.width = `${width}px`;
+        }
+    }
+
+    function mouseUpHandler() {
+        document.removeEventListener('mousemove', mouseMoveHandler);
+        document.removeEventListener('mouseup', mouseUpHandler);
+        resizer.classList.remove('resizing');
+    }
+}
+
+
 /* 3. SPREADSHEET & MANAGER LOGIC */
 
 function loadSpreadsheet(manager) {
@@ -63,12 +179,21 @@ function loadSpreadsheet(manager) {
     const table = document.createElement("table");
     const thead = document.createElement("thead");
     const headerRow = document.createElement("tr");
+    const totalCols = manager.rows[0] ? manager.rows[0].length : 4;
 
-    [...spreadsheetTemplate, "Notes"].forEach(text => {
-        const th = document.createElement("th");
-        th.textContent = text;
-        headerRow.appendChild(th);
-    });
+    for (let i = 0; i < totalCols; i++) {
+    const th = document.createElement("th");
+    th.textContent = getColumnLabel(i); // This creates A, B, C...
+    
+    // Create the resizer "handle"
+    const resizer = document.createElement("div");
+    resizer.classList.add("resizer");
+    th.appendChild(resizer);
+    
+    headerRow.appendChild(th);
+    initResizer(th, resizer); // Makes it stretchable
+    }
+
     thead.appendChild(headerRow);
     table.appendChild(thead);
 
@@ -86,16 +211,26 @@ function loadSpreadsheet(manager) {
 
             td.onblur = () => {
                 if (td.textContent !== row[colIndex]) {
-                    const oldVal = row[colIndex];
-                    row[colIndex] = td.textContent;
-                    const now = new Date().toLocaleString();
+                    const cleanText = td.innerText.trim(); 
+                    if (cleanText !== row[colIndex]) {
+                        const oldVal = row[colIndex];
+
+                        row[colIndex] = cleanText;
+                        const now = new Date().toLocaleString();
+
+                        if (!manager.timestamps[rowIndex]) manager.timestamps[rowIndex] = [];
+                        manager.timestamps[rowIndex][colIndex] = now;
                     
-                    if (!manager.timestamps[rowIndex]) manager.timestamps[rowIndex] = [];
-                    manager.timestamps[rowIndex][colIndex] = now;
-                    
-                    manager.logs.push({ col: spreadsheetTemplate[colIndex], from: oldVal, to: td.textContent, time: now });
-                    td.title = `Last updated: ${now}`;
-                    saveData();
+                        manager.logs.push({
+                            col: spreadsheetTemplate[colIndex],
+                            from: oldVal,
+                            to: td.textContent,
+                            time: now
+                        });
+                        
+                        td.title = `Last updated: ${now}`;
+                        saveData();
+                    }
                 }
             };
             tr.appendChild(td);
@@ -211,17 +346,46 @@ document.addEventListener("DOMContentLoaded", () => {
 /* UI EVENT LISTENERS */
 addManagerBtn.onclick = () => createNewManager();
 
+document.getElementById("addColBtn").onclick = () => {
+    if (!currentActiveManager) {
+        alert("Please select a manager first!");
+        return;
+    }
+
+    // Add a new empty cell to every existing row in the manager's data
+    currentActiveManager.rows.forEach(row => {
+        row.push(""); 
+    });
+
+    // Also add an empty timestamp slot for the new column
+    currentActiveManager.timestamps.forEach(tsRow => {
+        tsRow.push("");
+    });
+
+    saveData();
+    loadSpreadsheet(currentActiveManager); 
+};
+
+// Update Add Row Button to match current column count
 document.getElementById("addRowBtn").onclick = () => {
     if (!currentActiveManager) {
         alert("Please select a manager first!");
         return;
     }
-    currentActiveManager.rows.push(["", "", "", ""]); 
+    
+    // Determine how many columns the new row needs
+    const numCols = currentActiveManager.rows[0].length;
+    const newRow = new Array(numCols).fill("");
+    
+    currentActiveManager.rows.push(newRow); 
     currentActiveManager.notes.push("");
-    currentActiveManager.timestamps.push([]);
+    currentActiveManager.timestamps.push(new Array(numCols).fill(""));
+    
     saveData();
     loadSpreadsheet(currentActiveManager);
 };
+
+
 
 menuBtn.onclick = () => { 
     sideMenu.classList.add("open");
@@ -237,9 +401,30 @@ overlay.onclick = () => {
 
 managerSearch.oninput = () => renderManagers(managerSearch.value);
 
-settingsBtn.onclick = () => {
-    settingsPanel.style.display = settingsPanel.style.display === "block" ? "none" : "block";
+const toggleSettings = (show) => {
+    const displayStyle = show ? "block" : "none";
+    settingsPanel.style.display = displayStyle;
+    settingsOverlay.style.display = displayStyle;
+    
+    // Auto-close sidebar when settings open for a cleaner look
+    if (show) {
+        sideMenu.classList.remove("open");
+        overlay.classList.remove("active");
+        menuBtn.style.display = "block";
+    }
 };
+
+// Open settings modal
+settingsBtn.onclick = () => toggleSettings(true);
+
+// Close settings modal (when clicking Close button or clicking the dark background)
+closeSettings.onclick = () => toggleSettings(false);
+settingsOverlay.onclick = () => toggleSettings(false);
+
+// Close settings modal with 'Escape' key for better UX
+window.addEventListener('keydown', (e) => {
+    if (e.key === "Escape") toggleSettings(false);
+});
 
 document.querySelectorAll(".themeBtn").forEach(btn => {
     btn.onclick = () => { 
@@ -278,32 +463,46 @@ window.addEventListener('beforeinstallprompt', (e) => {
     }
 });
 
+function initResizer(th, resizer) {
+    let startX, startWidth;
 
-fetch("http://localhost:5000/api/me")
-  .then(res => res.json())
-  .then(user => {
-    if (user.role !== "admin") {
-      document.querySelectorAll(".admin-only")
-        .forEach(el => el.style.display = "none");
+    resizer.addEventListener('mousedown', (e) => {
+        startX = e.pageX;
+        startWidth = th.offsetWidth;
+        document.addEventListener('mousemove', mouseMoveHandler);
+        document.addEventListener('mouseup', mouseUpHandler);
+        resizer.classList.add('resizing');
+    });
+
+    function mouseMoveHandler(e) {
+        const width = startWidth + (e.pageX - startX);
+        if (width > 50) { // Minimum width
+            th.style.width = `${width}px`;
+        }
     }
-});
 
+    function mouseUpHandler() {
+        document.removeEventListener('mousemove', mouseMoveHandler);
+        document.removeEventListener('mouseup', mouseUpHandler);
+        resizer.classList.remove('resizing');
+    }
+}
 
-fetch("/api/save-cell", {
-  method: "POST",
-  headers: {
-    "Content-Type": "application/json",
-    "X-Role": currentUser.role
-  },
-  body: JSON.stringify({
-    manager_id: 3,
-    row: 4,
-    col: 2,
-    value: "Updated"
-  })
-});
+document.getElementById("addColBtn").onclick = () => {
+    if (!currentActiveManager) {
+        alert("Please select a manager first!");
+        return;
+    }
 
-  
+    // Add a new empty cell to every existing row
+    currentActiveManager.rows.forEach(row => {
+        row.push(""); 
+    });
+
+    saveData();
+    loadSpreadsheet(currentActiveManager); // Refresh table to show new column
+};
+
 document.getElementById("menuLeftBtn").onclick = () => { settings.sideMenu = "left"; applySettings(); saveSettings(); };
 document.getElementById("menuRightBtn").onclick = () => { settings.sideMenu = "right"; applySettings(); saveSettings(); };
 notifyToggle.onchange = () => { settings.notifications = notifyToggle.checked; saveSettings(); };
