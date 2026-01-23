@@ -278,6 +278,16 @@ window.addEventListener('beforeinstallprompt', (e) => {
     }
 });
 
+fetch("http://localhost:5000/api/me")
+  .then(res => res.json())
+  .then(user => {
+    if (user.role !== "admin") {
+      document.querySelectorAll(".admin-only")
+        .forEach(el => el.style.display = "none");
+    }
+  });
+
+  
 document.getElementById("menuLeftBtn").onclick = () => { settings.sideMenu = "left"; applySettings(); saveSettings(); };
 document.getElementById("menuRightBtn").onclick = () => { settings.sideMenu = "right"; applySettings(); saveSettings(); };
 notifyToggle.onchange = () => { settings.notifications = notifyToggle.checked; saveSettings(); };
