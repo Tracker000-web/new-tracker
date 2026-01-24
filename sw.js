@@ -1,4 +1,4 @@
-const CACHE_NAME = 'manager-dash-v1';
+const CACHE_NAME = 'my-app-cache-v1';
 const ASSETS = [
   './',
   './index.html',
@@ -7,18 +7,39 @@ const ASSETS = [
   './manifest.json'
 ];
 
-// Install Service Worker
+// 1. Install - Caches the files and forces the new worker to take over
 self.addEventListener('install', (event) => {
+  self.skipWaiting(); 
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+    caches.open(CACHE_NAME).then((cache) => {
+      console.log('Caching assets');
+      return cache.addAll(ASSETS);
+    })
   );
 });
 
-// Fetch Assets from Cache
+// 2. Activate - Cleans up old versions of the cache
+self.addEventListener('activate', (event) => {
+  event.waitUntil(clients.claim()); 
+  event.waitUntil(
+    caches.keys().then((cacheNames) => {
+      return Promise.all(
+        cacheNames.map((cache) => {
+          if (cache !== CACHE_NAME) {
+            console.log('Deleting old cache:', cache);
+            return caches.delete(cache);
+          }
+        })
+      );
+    })
+  );
+});
+
+// 3. Fetch - This "Network First" strategy helps you see updates immediately
 self.addEventListener('fetch', (event) => {
   event.respondWith(
-    caches.match(event.request).then((response) => {
-      return response || fetch(event.request);
+    fetch(event.request).catch(() => {
+      return caches.match(event.request);
     })
   );
 });
