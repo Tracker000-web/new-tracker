@@ -278,6 +278,7 @@ window.addEventListener('beforeinstallprompt', (e) => {
     }
 });
 
+
 fetch("http://localhost:5000/api/me")
   .then(res => res.json())
   .then(user => {
@@ -285,7 +286,22 @@ fetch("http://localhost:5000/api/me")
       document.querySelectorAll(".admin-only")
         .forEach(el => el.style.display = "none");
     }
-  });
+});
+
+
+fetch("/api/save-cell", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    "X-Role": currentUser.role
+  },
+  body: JSON.stringify({
+    manager_id: 3,
+    row: 4,
+    col: 2,
+    value: "Updated"
+  })
+});
 
   
 document.getElementById("menuLeftBtn").onclick = () => { settings.sideMenu = "left"; applySettings(); saveSettings(); };
