@@ -1,6 +1,6 @@
 const mysql = require('mysql2');
 const express = require('express');
-const cors = require('cors'); // Install this to prevent browser blocks
+const cors = require('cors'); 
 const app = express();
 
 app.use(cors());
@@ -9,7 +9,7 @@ app.use(express.json());
 const connection = mysql.createConnection({
   host: 'localhost',
   user: 'root',
-  password: 'Benito1997!', // Replace with your MySQL password
+  password: 'Benito1997!', // Keep this as is
   database: 'my_app_db'
 });
 
@@ -21,25 +21,16 @@ app.get('/users', (req, res) => {
   });
 });
 
-
+// Route to add a user
 app.post('/add-user', (req, res) => {
     const { username, email } = req.body;
     const sql = "INSERT INTO users (username, email) VALUES (?, ?)";
     
-    db.query(sql, [username, email], (err, result) => {
+    // Changed 'db.query' to 'connection.query'
+    connection.query(sql, [username, email], (err, result) => {
         if (err) return res.status(500).json(err);
         return res.json({ message: "User added successfully!", id: result.insertId });
     });
 });
-
-document.getElementById("addColBtn").onclick = () => {
-    if (!currentActiveManager) return;
-    
-    // Add an empty string to every row in the current manager
-    currentActiveManager.rows.forEach(row => row.push(""));
-    
-    saveData();
-    loadSpreadsheet(currentActiveManager);
-};
 
 app.listen(3000, () => console.log('Backend running on http://localhost:3000'));

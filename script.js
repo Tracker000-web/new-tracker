@@ -1,17 +1,37 @@
 /* 1. ELEMENTS & DATA INITIALIZATION */
+document.body.style.backgroundImage = "none";
+
+// UI Containers
+const login = document.querySelector(".login-container");
+const loginForm = document.getElementById('login-form');
+const app = document.getElementById("app");
+
+// Form Inputs & Toggles
+const password = document.querySelector('#password');
+const togglePassword = document.querySelector('#togglePassword');
+const emailInput = document.getElementById('email');
+
+// Sidebar & Settings UI
 const menuBtn = document.getElementById("menuBtn");
 const sideMenu = document.getElementById("sideMenu");
 const overlay = document.getElementById("overlay");
+const settingsBtn = document.getElementById("settingsBtn");
+const settingsPanel = document.getElementById("settingsPanel");
+
 const managerList = document.getElementById("managerList");
 const managerSearch = document.getElementById("managerSearch");
 const addManagerBtn = document.getElementById("addManagerBtn");
 const sheetContainer = document.getElementById("sheetContainer");
 const sheetTitle = document.getElementById("sheetTitle");
-const settingsBtn = document.getElementById("settingsBtn");
-const settingsPanel = document.getElementById("settingsPanel");
 const notifyToggle = document.getElementById("notifyToggle");
 const settingsOverlay = document.getElementById("settingsOverlay");
 const closeSettings = document.getElementById("closeSettings");
+const backgrounds = [  "url('img/bg1.jpg')",
+  "url('img/bg2.jpg')",
+  "url('img/bg3.jpg')",
+  "url('img/bg4.jpg')"
+];
+let isLoggedIn = false;   // ✅ track login state
 
 const spreadsheetTemplate = ["Phone numbers", "Task", "Status", "Remarks"];
 
@@ -24,8 +44,6 @@ async function loadUsers() {
         console.error("Error connecting to backend:", error);
     }
 }
-
-
 
 async function addUserToDatabase(name, email) {
     const userData = { username: name, email: email };
@@ -43,26 +61,47 @@ async function addUserToDatabase(name, email) {
     }
 }
 
-
 loadUsers();
 // ... keep the rest of your UI logic below ...
 
+
 // Load Data from LocalStorage
 let managers = JSON.parse(localStorage.getItem("managerData")) || [
-    { id: 1, name: "Manager A", rows: [["2026-01-10", "Inventory", "Completed", "OK"]], notes: [""], timestamps: [[]], logs: [] },
-    { id: 2, name: "Manager B", rows: [["2026-01-09", "Sales", "Pending", "N/A"]], notes: [""], timestamps: [[]], logs: [] },
+    { 
+        id: 1, 
+        name: "Manager A", 
+        rows: [["2026-01-10", "Inventory", "Completed", "OK"]],
+        widths: [],
+        notes: [""], 
+        timestamps: [[]], 
+        logs: [] 
+    },
+    {   id: 2,
+        name: "Manager B", 
+        rows: [["2026-01-09", "Sales", "Pending", "N/A"]],
+        widths: [],
+        notes: [""], 
+        timestamps: [[]], 
+        logs: [] 
+    },
 ];
 
 let settings = JSON.parse(localStorage.getItem("dashboardSettings")) || {
     theme: "dark", 
     notifications: true,
-    sideMenu: "left"
+    sideMenu: "left",
+    bgImage: "none",
 };
 
 let currentActiveManager = null;
 
 /* 2. CORE UTILITY FUNCTIONS */
 
+// LOG IN FORM HANDLING
+function setRandomBackground() {
+  const randomBg = backgrounds[Math.floor(Math.random() * backgrounds.length)];
+  document.body.style.backgroundImage = randomBg;
+}
 
 // 1. Column Naming Logic (A, B... Z, AA)
 function getColumnLabel(index) {
@@ -97,8 +136,17 @@ function initResizer(th, resizer) {
         document.removeEventListener('mousemove', mouseMoveHandler);
         document.removeEventListener('mouseup', mouseUpHandler);
         resizer.classList.remove('resizing');
-    }
-}
+        if (currentActiveManager) {
+        // Find which column index this is
+        const colIndex = Array.from(th.parentNode.children).indexOf(th);
+        
+        // Ensure the widths array exists
+        if (!currentActiveManager.widths) currentActiveManager.widths = [];
+        // Save the current pixel width
+        currentActiveManager.widths[colIndex] = th.style.width || `${th.offsetWidth}px`;
+        saveData(); // Save to localStorage
+    } 
+}}
 
 function saveData() { localStorage.setItem("managerData", JSON.stringify(managers)); }
 function saveSettings() { localStorage.setItem("dashboardSettings", JSON.stringify(settings)); }
@@ -110,16 +158,37 @@ function updateFavicon(color) {
 }
 
 function applySettings() {
+    // 1. Apply Theme and UI State
     document.body.className = `theme-${settings.theme}`;
     notifyToggle.checked = settings.notifications;
     sideMenu.classList.toggle("right", settings.sideMenu === "right");
 
+    // 2. Update Favicon Color based on Theme
     if (settings.theme === 'light' || settings.theme === 'reader') {
         updateFavicon('#000000'); 
     } else {
         updateFavicon('#FFFFFF'); 
     }
-}
+
+    // 3. Apply Background Image Logic
+    if (isLoggedIn && settings.bgImage && settings.bgImage !== "none") {
+
+    const bgValue = settings.bgImage.includes('url') 
+        ? settings.bgImage 
+        : `url('${settings.bgImage}')`;
+
+    document.body.style.backgroundImage = bgValue;
+    document.body.style.backgroundSize = "cover";
+    document.body.style.backgroundPosition = "center";
+    document.body.style.backgroundAttachment = "fixed";
+
+} else {
+
+    document.body.style.backgroundImage = "none";
+    document.body.style.backgroundColor = 
+        (settings.theme === 'dark') ? "#121212" : "#f4f7f6";
+}}
+
 
 function getColumnLabel(index) {
     let label = "";
@@ -184,7 +253,12 @@ function loadSpreadsheet(manager) {
     for (let i = 0; i < totalCols; i++) {
     const th = document.createElement("th");
     th.textContent = getColumnLabel(i); // This creates A, B, C...
-    
+
+    // Apply saved widths if available
+    if (manager.widths && manager.widths[i]) {
+        th.style.width = manager.widths[i];
+    }
+
     // Create the resizer "handle"
     const resizer = document.createElement("div");
     resizer.classList.add("resizer");
@@ -328,19 +402,41 @@ function createNewManager() {
 
 /* 4. CONSOLIDATED INITIALIZATION & EVENT LISTENERS */
 
+togglePassword.addEventListener('click', function () {
+    // 1. Toggle the input type
+    const type = password.getAttribute('type') === 'password' ? 'text' : 'password';
+    password.setAttribute('type', type);
+    
+    // 2. Toggle the icon class
+    // This removes bx-eye and adds bx-show (or vice versa)
+    this.classList.toggle('bx-eye');
+    this.classList.toggle('bx-hide'); 
+});
+
+
 document.addEventListener("DOMContentLoaded", () => {
+    isLoggedIn = false;                          // ✅ force logged out
+    document.body.style.backgroundImage = "none";
+    
     applySettings();
     renderManagers();
     
     // Recovery Logic: Try to find last viewed manager
     const lastId = localStorage.getItem("activeManagerId");
     const lastManager = managers.find(m => m.id == lastId);
-
     if (lastManager) {
         loadSpreadsheet(lastManager);
     } else if (managers.length > 0) {
         loadSpreadsheet(managers[0]);
     }
+});
+
+document.querySelectorAll(".bgBtn").forEach(btn => {
+    btn.onclick = () => { 
+        settings.bgImage = btn.dataset.bg; 
+        applySettings(); 
+        saveSettings(); 
+    };
 });
 
 /* UI EVENT LISTENERS */
@@ -385,6 +481,26 @@ document.getElementById("addRowBtn").onclick = () => {
     loadSpreadsheet(currentActiveManager);
 };
 
+loginForm.addEventListener('submit', function(e) {
+    e.preventDefault(); // This stops the page from refreshing
+    const userEmail = emailInput.value;
+    const userPass = password.value;
+    
+    login.style.display = "none";
+    app.style.display = "block";
+    isLoggedIn = true;  // ✅ set logged in state 
+    applySettings();   // Re-apply settings to show background if set     
+
+    // This is where you'd normally send data to a database
+    console.log("Form Submitted!");
+    console.log("Email:", email);
+    console.log("Password:", password);
+
+    alert("Check your browser console (F12) to see the captured data!");
+    addUserToDatabase(userEmail, userPass); // Save to MySQL
+    
+    loginForm.reset(); // Clear the form});
+});
 
 
 menuBtn.onclick = () => { 
@@ -393,7 +509,7 @@ menuBtn.onclick = () => {
     menuBtn.style.display = "none";
 };
 
-overlay.onclick = () => {
+    overlay.onclick = () => {
     sideMenu.classList.remove("open");
     overlay.classList.remove("active");
     menuBtn.style.display = "block";
@@ -442,6 +558,7 @@ if (window.matchMedia('(display-mode: standalone)').matches) {
     console.log('User is already using the installed app.');
     if (installBtn) installBtn.style.display = 'none';
 }
+
 window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredPrompt = e;
@@ -502,6 +619,8 @@ document.getElementById("addColBtn").onclick = () => {
     saveData();
     loadSpreadsheet(currentActiveManager); // Refresh table to show new column
 };
+
+console.log("Hello")
 
 document.getElementById("menuLeftBtn").onclick = () => { settings.sideMenu = "left"; applySettings(); saveSettings(); };
 document.getElementById("menuRightBtn").onclick = () => { settings.sideMenu = "right"; applySettings(); saveSettings(); };
