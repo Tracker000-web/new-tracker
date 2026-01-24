@@ -37,9 +37,10 @@ const spreadsheetTemplate = ["Phone numbers", "Task", "Status", "Remarks"];
 
 async function loadUsers() {
     try {
-        const response = await fetch('http://localhost:3000/users');
+        // Change from 3000 to 5000
+        const response = await fetch('http://127.0.0.1:5000/users'); 
         const users = await response.json();
-        console.log("Data from MySQL:", users);
+        console.log("Data from Backend:", users);
     } catch (error) {
         console.error("Error connecting to backend:", error);
     }
@@ -48,7 +49,8 @@ async function loadUsers() {
 async function addUserToDatabase(name, email) {
     const userData = { username: name, email: email };
     try {
-        const response = await fetch('http://localhost:3000/add-user', {
+        // Change from 3000 to 5000
+        const response = await fetch('http://127.0.0.1:5000/add-user', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(userData)
@@ -57,7 +59,7 @@ async function addUserToDatabase(name, email) {
         console.log("Success:", result.message);
         loadUsers(); 
     } catch (error) {
-        console.error("Error saving to MySQL:", error);
+        console.error("Error saving to Backend:", error);
     }
 }
 
@@ -580,34 +582,6 @@ window.addEventListener('beforeinstallprompt', (e) => {
     }
 });
 
-<<<<<<< HEAD
-
-fetch("http://localhost:5000/api/me")
-  .then(res => res.json())
-  .then(user => {
-    if (user.role !== "admin") {
-      document.querySelectorAll(".admin-only")
-        .forEach(el => el.style.display = "none");
-    }
-});
-
-
-fetch("/api/save-cell", {
-  method: "POST",
-  headers: {
-    "Content-Type": "application/json",
-    "X-Role": currentUser.role
-  },
-  body: JSON.stringify({
-    manager_id: 3,
-    row: 4,
-    col: 2,
-    value: "Updated"
-  })
-});
-
-  
-=======
 function initResizer(th, resizer) {
     let startX, startWidth;
 
@@ -650,7 +624,36 @@ document.getElementById("addColBtn").onclick = () => {
 
 console.log("Hello")
 
->>>>>>> 9b9c11fc182b9c88dec0fa49f519daec3601f5dc
+
+let currentUser = null; // 1. Define this at the top of your script
+
+fetch("http://localhost:5000/api/me")
+  .then(res => res.json())
+  .then(user => {
+    currentUser = user; // 2. Save the data here
+    
+    if (currentUser.role !== "admin") {
+      document.querySelectorAll(".admin-only")
+        .forEach(el => el.style.display = "none");
+    }
+});
+
+
+fetch("http://localhost:5000/api/save-cell", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    "X-Role": currentUser.role
+  },
+  body: JSON.stringify({
+    manager_id: 3,
+    row: 4,
+    col: 2,
+    value: "Updated"
+  })
+});
+
+  
 document.getElementById("menuLeftBtn").onclick = () => { settings.sideMenu = "left"; applySettings(); saveSettings(); };
 document.getElementById("menuRightBtn").onclick = () => { settings.sideMenu = "right"; applySettings(); saveSettings(); };
 notifyToggle.onchange = () => { settings.notifications = notifyToggle.checked; saveSettings(); };
